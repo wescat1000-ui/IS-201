@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Cube Dash</title>
+  <style>
+    :root{
+      --bg1:#08111f;
+      --bg2:#132238;
+      --panel:#0f1b2d;
+      --line:#1fe0ff;
+      --accent:#7bff00;
+      --danger:#ff4d6d;
+      --text:#eef6ff;
+      --muted:#9fb5cc;
+      --shadow:0 0 18px rgba(31,224,255,.35);
+    }
+
+    *{box-sizing:border-box}
+
+    body{
+      margin:0;
+      font-family:Arial, Helvetica, sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(circle at top, #17304f 0%, var(--bg1) 45%, #050b14 100%);
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    .app{
+      width:min(960px, 100%);
+    }
+
+    .topbar{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:16px;
+      margin-bottom:16px;
+      flex-wrap:wrap;
+    }
+
+    .title-wrap h1{
+      margin:0;
+      font-size:2rem;
+      letter-spacing:1px;
+    }
+
+    .title-wrap p{
+      margin:6px 0 0;
+      color:var(--muted);
+    }
+
+    .controls{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .pill{
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12);
+      padding:10px 14px;
+      border-radius:999px;
+      color:var(--text);
+      font-weight:700;
+      box-shadow:var(--shadow);
+    }
+
+    .game-shell{
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border:2px solid rgba(31,224,255,.45);
+      border-radius:18px;
+      overflow:hidden;
+      box-shadow:0 0 30px rgba(31,224,255,.18);
+    }
+
+    .hud{
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      padding:14px 18px;
+      background:rgba(2,10,20,.8);
+      border-bottom:1px solid rgba(31,224,255,.25);
+      flex-wrap:wrap;
+    }
+
+    .hud span{
+      color:var(--muted);
+      margin-right:6px;
+    }
+
+    .game{
+      position:relative;
+      width:100%;
+      height:420px;
+      overflow:hidden;
+      background:
+        linear-gradient(to bottom, rgba(20,40,68,.85), rgba(8,17,31,.98)),
+        repeating-linear-gradient(
+          to right,
+          rgba(255,255,255,.05) 0 2px,
+          transparent 2px 80px
+        );
+    }
+
+    .game::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:
+        linear-gradient(transparent 0 83%, rgba(31,224,255,.06) 83% 84%, transparent 84% 100%);
+      pointer-events:none;
+    }
+
+    .ground{
+      position:absolute;
+      left:0;
+      right:0;
+      bottom:0;
+      height:72px;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          #10263b 0 50px,
+          #16324a 50px 100px
+        );
+      border-top:4px solid var(--line);
+      box-shadow:0 0 18px rgba(31,224,255,.3);
+    }
+
+    .player{
+      position:absolute;
+      width:42px;
+      height:42px;
+      left:90px;
+      bottom:72px;
+      background:linear-gradient(135deg, #7bff00, #d6ff7b);
+      border:3px solid #efffca;
+      box-shadow:0 0 22px rgba(123,255,0,.45);
+      transform-origin:center;
+    }
+
+    .player.jump{
+      animation:spin .55s linear;
+    }
+
+    @keyframes spin{
+      from{transform:rotate(0deg)}
+      to{transform:rotate(360deg)}
+    }
+
+    .obstacle{
+      position:absolute;
+      bottom:72px;
+      width:34px;
+      background:linear-gradient(180deg, #ff7a90, var(--danger));
+      border:2px solid #ffc2cf;
+      box-shadow:0 0 18px rgba(255,77,109,.4);
+      clip-path:polygon(50% 0%, 0% 100%, 100% 100%);
+    }
+
+    .obstacle.tall{ height:62px; }
+    .obstacle.short{ height:38px; }
+
+    .overlay{
+      position:absolute;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:rgba(2,8,16,.62);
+      z-index:5;
+    }
+
+    .panel{
+      width:min(520px, calc(100% - 32px));
+      background:rgba(10,22,38,.92);
+      border:2px solid rgba(31,224,255,.45);
+      border-radius:18px;
+      padding:28px;
+      text-align:center;
+      box-shadow:0 0 30px rgba(31,224,255,.22);
+    }
+
+    .panel h2{
+      margin-top:0;
+      font-size:2rem;
+    }
+
+    .panel p{
+      color:var(--muted);
+      line-height:1.6;
+    }
+
+    .btn-row{
+      display:flex;
+      justify-content:center;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-top:18px;
+    }
+
+    button{
+      border:none;
+      border-radius:12px;
+      padding:12px 18px;
+      font-size:1rem;
+      font-weight:700;
+      cursor:pointer;
+    }
+
+    .primary{
+      background:var(--line);
+      color:#05111b;
+    }
+
+    .secondary{
+      background:#1c2f48;
+      color:var(--text);
+      border:1px solid rgba(255,255,255,.14);
+    }
+
+    .footer-note{
+      margin-top:14px;
+      color:var(--muted);
+      font-size:.95rem;
+      text-align:center;
+    }
+
+    .hidden{
+      display:none;
+    }
+
+    @media (max-width: 700px){
+      .game{height:340px}
+      .title-wrap h1{font-size:1.6rem}
+      .player{
+        left:56px;
+        width:36px;
+        height:36px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="title-wrap">
+        <h1>Neon Cube Dash</h1>
+        <p>A one-page obstacle game inspired by Geometry Dash.</p>
+      </div>
+      <div class="controls">
+        <div class="pill">Jump: Space / Click / Tap</div>
+        <div class="pill">Restart: R</div>
+      </div>
+    </div>
+
+    <div class="game-shell">
+      <div class="hud">
+        <div><span>Score:</span><strong id="score">0</strong></div>
+        <div><span>Best:</span><strong id="best">0</strong></div>
+        <div><span>Speed:</span><strong id="speed">1.0x</strong></div>
+      </div>
+
+      <div class="game" id="game">
+        <div class="ground"></div>
+        <div class="player" id="player"></div>
+
+        <div class="overlay" id="startOverlay">
+          <div class="panel">
+            <h2>Ready?</h2>
+            <p>
+              Jump over incoming spikes, survive as long as possible,
+              and try to beat your high score.
+            </p>
+            <div class="btn-row">
+              <button class="primary" id="startBtn">Start Game</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="gameOverOverlay">
+          <div class="panel">
+            <h2>Game Over</h2>
+            <p>Your run ended. Hit restart and see how far you can go.</p>
+            <div class="btn-row">
+              <button class="primary" id="restartBtn">Play Again</button>
+              <button class="secondary" id="closeBtn">Close Panel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      Made with HTML, CSS, and JavaScript. Inspired by the classic game Geometry Dash.
+  </div>
+
+  <script>
+    const game = document.getElementById("game");
+    const player = document.getElementById("player");
+    const scoreEl = document.getElementById("score");
+    const bestEl = document.getElementById("best");
+    const speedEl = document.getElementById("speed");
+    const startOverlay = document.getElementById("startOverlay");
+    const gameOverOverlay = document.getElementById("gameOverOverlay");
+    const startBtn = document.getElementById("startBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const closeBtn = document.getElementById("closeBtn");
+
+    let obstacles = [];
+    let animationId = null;
+    let running = false;
+    let jumping = false;
+    let velocityY = 0;
+    let gravity = 0.72;
+    let jumpPower = 12.8;
+    let playerY = 0;
+    let score = 0;
+    let best = 0;
+    let frame = 0;
+    let spawnTimer = 0;
+    let baseSpeed = 6;
+
+    const groundHeight = 72;
+    const playerSize = 42;
+
+    function setPlayerPosition() {
+      player.style.bottom = (groundHeight + playerY) + "px";
+    }
+
+    function jump() {
+      if (!running) return;
+      if (jumping) return;
+      jumping = true;
+      velocityY = jumpPower;
+      player.classList.remove("jump");
+      void player.offsetWidth;
+      player.classList.add("jump");
+    }
+
+    function createObstacle() {
+      const obs = document.createElement("div");
+      const tall = Math.random() > 0.45;
+      obs.className = "obstacle " + (tall ? "tall" : "short");
+      obs.style.left = game.clientWidth + "px";
+      game.appendChild(obs);
+
+      obstacles.push({
+        el: obs,
+        x: game.clientWidth,
+        width: 34,
+        height: tall ? 62 : 38
+      });
+    }
+
+    function rectsOverlap(a, b) {
+      return (
+        a.x < b.x + b.width &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.height &&
+        a.y + a.height > b.y
+      );
+    }
+
+    function update() {
+      frame++;
+      spawnTimer++;
+
+      const difficulty = 1 + Math.min(score / 40, 2.2);
+      const speed = baseSpeed * difficulty;
+      speedEl.textContent = difficulty.toFixed(1) + "x";
+
+      velocityY -= gravity;
+      playerY += velocityY;
+
+      if (playerY <= 0) {
+        playerY = 0;
+        velocityY = 0;
+        jumping = false;
+      }
+
+      setPlayerPosition();
+
+      const minGap = Math.max(48, 95 - score * 0.2);
+      if (spawnTimer > minGap) {
+        createObstacle();
+        spawnTimer = 0;
+      }
+
+      const playerRect = {
+        x: player.offsetLeft,
+        y: game.clientHeight - groundHeight - playerY - player.offsetHeight,
+        width: player.offsetWidth,
+        height: player.offsetHeight
+      };
+
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const obs = obstacles[i];
+        obs.x -= speed;
+        obs.el.style.left = obs.x + "px";
+
+        const obsRect = {
+          x: obs.x,
+          y: game.clientHeight - groundHeight - obs.height,
+          width: obs.width,
+          height: obs.height
+        };
+
+        if (rectsOverlap(playerRect, obsRect)) {
+          endGame();
+          return;
+        }
+
+        if (obs.x + obs.width < 0) {
+          obs.el.remove();
+          obstacles.splice(i, 1);
+          score++;
+          scoreEl.textContent = score;
+          if (score > best) {
+            best = score;
+            bestEl.textContent = best;
+          }
+        }
+      }
+
+      animationId = requestAnimationFrame(update);
+    }
+
+    function startGame() {
+      clearGame();
+      running = true;
+      score = 0;
+      frame = 0;
+      spawnTimer = 0;
+      playerY = 0;
+      velocityY = 0;
+      jumping = false;
+      scoreEl.textContent = score;
+      speedEl.textContent = "1.0x";
+      setPlayerPosition();
+      startOverlay.classList.add("hidden");
+      gameOverOverlay.classList.add("hidden");
+      animationId = requestAnimationFrame(update);
+    }
+
+    function endGame() {
+      running = false;
+      cancelAnimationFrame(animationId);
+      gameOverOverlay.classList.remove("hidden");
+    }
+
+    function clearGame() {
+      cancelAnimationFrame(animationId);
+      obstacles.forEach(o => o.el.remove());
+      obstacles = [];
+      gameOverOverlay.classList.add("hidden");
+    }
+
+    startBtn.addEventListener("click", startGame);
+    restartBtn.addEventListener("click", startGame);
+    closeBtn.addEventListener("click", () => gameOverOverlay.classList.add("hidden"));
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (!running && startOverlay.classList.contains("hidden")) return;
+        if (!running && !startOverlay.classList.contains("hidden")) return;
+        jump();
+      }
+      if (e.key.toLowerCase() === "r") {
+        startGame();
+      }
+    });
+
+    game.addEventListener("click", () => {
+      if (running) jump();
+    });
+
+    game.addEventListener("touchstart", (e) => {
+      if (running) {
+        e.preventDefault();
+        jump();
+      }
+    }, { passive: false });
+
+    setPlayerPosition();
+    bestEl.textContent = best;
+  </script>
+</body>
+</html>
